@@ -6,9 +6,9 @@
 <title>Chrono présentation</title>
 <style>
   :root {
-    --person_1: #e5484d;
-    --person_2: #3e7bfa;
+    --danger: #e5484d;
     --bg: #111318;
+    --panel: #1b1e26;
     --fg: #f2f3f5;
     --muted: #8b90a0;
   }
@@ -23,7 +23,8 @@
     align-items: center;
     justify-content: center;
     gap: clamp(14px, 3vh, 32px);
-    padding: max(16px, env(safe-area-inset-top)) 4vw max(16px, env(safe-area-inset-bottom));
+    padding: max(16px, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right))
+             max(16px, env(safe-area-inset-bottom)) max(4vw, env(safe-area-inset-left));
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -49,10 +50,11 @@
     line-height: 1;
     transition: color .3s;
   }
-  #clock.overtime { color: var(--person_1); animation: blink 1s steps(2, start) infinite; }
+  #clock.over { color: var(--danger); }
+  #clock.overtime { animation: blink 1s steps(2, start) infinite; }
   @keyframes blink { to { opacity: .35; } }
 
-  #remaining { color: var(--muted); font-size: clamp(16px, 3.5vw, 24px); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+  #remaining { color: var(--muted); font-size: clamp(16px, 3.5vw, 24px); min-height: 1.4em; font-variant-numeric: tabular-nums; text-align: center; }
 
   #alert {
     visibility: hidden;
@@ -89,8 +91,6 @@
     border-right: 2px solid var(--bg);
   }
   .seg:last-child { border-right: 0; }
-  .seg.person_1 { background: var(--person_1); }
-  .seg.person_2  { background: var(--person_2); }
   .seg .lbl-short { display: none; }
   @media (max-width: 600px) {
     .seg .lbl-long { display: none; }
@@ -98,15 +98,15 @@
   }
   #played {
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 8px auto 8px 0;
     width: 0;
     background: rgba(0, 0, 0, .55);
     pointer-events: none;
   }
   #cursor {
     position: absolute;
-    top: -8px;
-    bottom: -8px;
+    top: 0;
+    bottom: 0;
     left: 0;
     width: 4px;
     margin-left: -2px;
@@ -141,11 +141,116 @@
     border-radius: 12px;
     cursor: pointer;
     touch-action: manipulation;
+    background: #2a2e38;
+    color: var(--fg);
   }
   #start { background: #2fb35a; color: #fff; }
   #start.running { background: #e0a526; color: #111; }
-  #reset { background: #2a2e38; color: var(--fg); }
+  #edit { min-width: 0; padding-inline: 1em; }
   button:active { transform: scale(.97); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ---------- Paysage téléphone : deux colonnes ---------- */
+  @media (orientation: landscape) and (max-height: 520px) {
+    body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-areas:
+        "speaker   alert"
+        "clock     controls"
+        "remaining controls"
+        "band      band";
+      align-items: center;
+      justify-items: center;
+      gap: 6px 3vw;
+      padding-top: max(10px, env(safe-area-inset-top));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    #speaker   { grid-area: speaker; font-size: clamp(18px, 7vh, 32px); }
+    #clock     { grid-area: clock; font-size: clamp(56px, 30vh, 170px); }
+    #remaining { grid-area: remaining; font-size: clamp(13px, 4.5vh, 18px); }
+    #alert     { grid-area: alert; font-size: clamp(14px, 5.5vh, 22px); padding: .45em .9em; }
+    #controls  { grid-area: controls; gap: 10px; }
+    #band-wrap { grid-area: band; width: 100%; }
+    #band      { height: clamp(32px, 10vh, 52px); }
+    .seg       { font-size: clamp(11px, 3.6vh, 15px); }
+    #ticks     { font-size: clamp(10px, 3.2vh, 13px); margin-top: 0; }
+    button     { font-size: clamp(15px, 5vh, 20px); padding: .55em 1.2em; min-width: 120px; }
+    #edit      { min-width: 0; }
+    /* Les libellés longs tiennent en paysage même si largeur < 600px n'arrive pas ici */
+    .seg .lbl-long { display: inline; }
+    .seg .lbl-short { display: none; }
+  }
+
+  /* ---------- Éditeur du plan ---------- */
+  dialog {
+    width: min(720px, 94vw);
+    max-height: 92vh;
+    overflow: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--fg);
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, .65); }
+  dialog form { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+  dialog h2 { margin: 0; font-size: 20px; }
+  .help { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0; }
+  .help code { background: #2a2e38; padding: 1px 5px; border-radius: 4px; color: var(--fg); }
+  #plan-text {
+    width: 100%;
+    min-height: 220px;
+    resize: vertical;
+    font: 15px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid #2f3442;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .row input[type=number] {
+    width: 5em;
+    font: inherit;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid #2f3442;
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+  #plan-status { font-size: 14px; min-height: 1.4em; }
+  #plan-status.ok { color: #46c477; }
+  #plan-status.err { color: var(--danger); white-space: pre-line; }
+  #preview { display: flex; height: 22px; border-radius: 6px; overflow: hidden; }
+  #preview div { border-right: 1px solid var(--panel); }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .actions button { font-size: 16px; padding: .6em 1.2em; min-width: 0; }
+  .actions .spacer { flex: 1; }
+  #save { background: #2fb35a; color: #fff; }
+  #ai { background: var(--bg); border: 1px solid #2f3442; border-radius: 10px; padding: 10px 12px; }
+  #ai summary { cursor: pointer; font-weight: 600; }
+  #ai[open] summary { margin-bottom: 8px; }
+  #ai .help { margin-bottom: 8px; }
+  #ai-prompt {
+    width: 100%;
+    height: 160px;
+    resize: vertical;
+    font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid #2f3442;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  #copy-prompt { background: #3e7bfa; color: #fff; }
+  #copy-prompt.done { background: #2fb35a; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    dialog form { padding: 12px; gap: 8px; }
+    #plan-text { min-height: 120px; }
+  }
 </style>
 </head>
 <body>
@@ -166,47 +271,194 @@
   <div id="controls">
     <button id="start">Start</button>
     <button id="reset">Reset</button>
+    <button id="edit" title="Modifier le plan" aria-label="Modifier le plan">⚙</button>
   </div>
 
+  <dialog id="editor">
+    <form method="dialog">
+      <h2>Plan de la présentation</h2>
+      <p class="help">
+        Une ligne par passage : <code>Orateur  slides  durée</code><br>
+        Slides : <code>4-6</code> ou <code>7</code> (optionnel). Durée : <code>2:30</code>, <code>90s</code> ou <code>3min</code>.<br>
+        Couleur (optionnel) : <code>Person_1 = #e5484d</code> ou <code>Person_2 = orange</code>. Commentaire : <code>// …</code>
+      </p>
+      <details id="ai">
+        <summary>Générer le plan avec une IA</summary>
+        <p class="help">Copie ce prompt et colle-le dans la conversation où l'IA connaît ta présentation (celle qui a fait le PowerPoint, le script, etc.). Elle répondra directement dans le bon format : colle sa réponse ci-dessous.</p>
+        <textarea id="ai-prompt" readonly></textarea>
+        <div class="actions">
+          <button type="button" id="copy-prompt">Copier le prompt</button>
+        </div>
+      </details>
+      <textarea id="plan-text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div id="preview"></div>
+      <div id="plan-status"></div>
+      <label class="row">Alerte « prépare-toi » <input id="prep" type="number" min="0" max="300" step="1"> secondes avant chaque changement</label>
+      <div class="actions">
+        <button type="button" id="defaults">Exemple</button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel">Annuler</button>
+        <button type="button" id="save">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
 <script>
-  // Chronogramme (secondes)
-  const SEGMENTS = [
-    { who: "Person_1", slides: [1, 3],   start: 0,   end: 125  },
-    { who: "Person_2",  slides: [4, 6],   start: 125, end: 295  },
-    { who: "Person_1", slides: [7, 9],   start: 295, end: 460  },
-    { who: "Person_2",  slides: [10, 14], start: 460, end: 785  },
-    { who: "Person_1", slides: [15, 20], start: 785, end: 1055 },
-  ];
-  const TOTAL = SEGMENTS[SEGMENTS.length - 1].end;
-  const PREP_SECONDS = 10;
-  const COLORS = { Person_1: "var(--person_1)", Person_2: "var(--person_2)" };
+  // ---------- Plan par défaut ----------
+  const DEFAULT_PLAN = `// Orateur  slides  durée
+Person_1  1-3    2:05
+Person_2   4-6    2:50
+Person_1  7-9    2:45
+Person_2   10-14  5:25
+Person_1  15-20  4:30
+
+Person_1 = #e5484d
+Person_2  = #3e7bfa`;
+  const DEFAULT_PREP = 10;
+  const AI_PROMPT = `À partir de tout ce que tu sais sur la présentation dont nous parlons (plan, slides, script, répartition entre les orateurs, durée totale visée), produis le chronogramme de passage de parole dans le format texte ci-dessous. Il sera collé tel quel dans une application de chrono.
+
+FORMAT (une ligne par passage, dans l'ordre chronologique) :
+Orateur  slides  durée
+
+- Orateur : le prénom de la personne qui parle (plusieurs mots autorisés, ex. « Jean Paul »). Écris toujours le même nom de la même façon.
+- slides : la slide (« 7 ») ou la plage de slides (« 4-6 ») couverte par ce passage. Optionnel si inconnu.
+- durée : la durée du passage (pas l'heure de fin), au format m:ss (« 2:30 »), ou « 90s », ou « 3min ».
+- Un nouveau passage commence à chaque changement d'orateur ; tu peux aussi découper un long passage d'un même orateur par groupe de slides.
+- Optionnel, en fin de liste : une couleur par orateur, sous la forme « Nom = #rrggbb » ou « Nom = orange ».
+- Les commentaires commencent par « // ».
+
+EXEMPLE :
+// Orateur  slides  durée
+Person_1  1-3    2:05
+Person_2   4-6    2:50
+Person_1  7-9    2:45
+
+Person_1 = #e5484d
+Person_2  = #3e7bfa
+
+RÈGLES :
+- La somme des durées doit correspondre à la durée totale prévue. Si elle n'est pas connue, estime environ 1 min par slide en tenant compte de la densité de chaque slide.
+- S'il te manque une information indispensable (qui présente quelles slides, durée totale), pose-moi la question avant de répondre.
+- Réponds uniquement avec le chronogramme dans un bloc de code, sans autre texte.`;
+  const PALETTE = ["#e5484d", "#3e7bfa", "#2fb35a", "#e0a526", "#a35ce0", "#12a594", "#e5689f", "#f76b15"];
+  const KEY_PLAN = "clock.plan", KEY_PREP = "clock.prep";
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* stockage indisponible */ } },
+  };
 
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (s) => {
     s = Math.max(0, Math.floor(s));
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   };
 
-  // ---- Construction de la bande ----
-  const band = $("band"), ticks = $("ticks");
-  const tickTimes = [0];
-  for (const seg of SEGMENTS) {
-    const el = document.createElement("div");
-    el.className = "seg " + seg.who.toLowerCase();
-    el.style.width = ((seg.end - seg.start) / TOTAL * 100) + "%";
-    const sl = `${seg.slides[0]}–${seg.slides[1]}`;
-    el.innerHTML = `<span class="lbl-long">${seg.who} · ${sl}</span><span class="lbl-short">${seg.who[0]} ${sl}</span>`;
-    band.appendChild(el);
-    tickTimes.push(seg.end);
-  }
-  for (const t of tickTimes) {
-    const sp = document.createElement("span");
-    sp.textContent = fmt(t);
-    sp.style.left = (t / TOTAL * 100) + "%";
-    ticks.appendChild(sp);
+  // ---------- Lecture du format texte ----------
+  function parseDuration(tok) {
+    let m;
+    if ((m = tok.match(/^(\d+):([0-5]?\d)$/))) return +m[1] * 60 + +m[2];
+    if ((m = tok.match(/^(\d+)s$/i))) return +m[1];
+    if ((m = tok.match(/^(\d+)(?:m|min)$/i))) return +m[1] * 60;
+    if ((m = tok.match(/^(\d+)(?:m|min)(\d+)s?$/i))) return +m[1] * 60 + +m[2];
+    return null;
   }
 
-  // ---- État du chrono ----
+  function parsePlan(text) {
+    const segments = [], colors = {}, errors = [];
+    let t = 0;
+    text.split(/\r?\n/).forEach((raw, i) => {
+      const line = raw.replace(/\/\/.*$/, "").trim();
+      if (!line) return;
+      const n = i + 1;
+
+      const col = line.match(/^(.+?)\s*=\s*(\S+)$/);
+      if (col) {
+        if (CSS.supports("color", col[2])) colors[col[1].trim()] = col[2];
+        else errors.push(`Ligne ${n} : couleur inconnue « ${col[2]} »`);
+        return;
+      }
+
+      const toks = line.split(/\s+/);
+      const dur = parseDuration(toks[toks.length - 1]);
+      if (toks.length < 2 || dur === null) {
+        errors.push(`Ligne ${n} : durée manquante ou invalide (ex : 2:30, 90s, 3min)`);
+        return;
+      }
+      if (dur <= 0) { errors.push(`Ligne ${n} : la durée doit être positive`); return; }
+      toks.pop();
+
+      let slides = null;
+      const sm = toks.length >= 2 && toks[toks.length - 1].match(/^(\d+)(?:[-–](\d+))?$/);
+      if (sm) {
+        toks.pop();
+        slides = [+sm[1], +(sm[2] ?? sm[1])];
+        if (slides[1] < slides[0]) { errors.push(`Ligne ${n} : slides à l'envers (${sm[0]})`); return; }
+      }
+
+      const who = toks.join(" ");
+      segments.push({ who, slides, start: t, end: t + dur });
+      t += dur;
+    });
+    if (!segments.length && !errors.length) errors.push("Aucun passage : ajoute au moins une ligne « Orateur durée ».");
+
+    // Couleurs : forcées sinon palette, dans l'ordre d'apparition
+    let p = 0;
+    for (const s of segments) {
+      if (!(s.who in colors)) {
+        const used = new Set(Object.values(colors));
+        while (p < PALETTE.length - 1 && used.has(PALETTE[p])) p++;
+        colors[s.who] = PALETTE[p++ % PALETTE.length];
+      }
+    }
+    return { segments, colors, errors, total: t };
+  }
+
+  const slidesLabel = (s) => !s ? "" : s[0] === s[1] ? `${s[0]}` : `${s[0]}–${s[1]}`;
+  const slidesText  = (s) => !s ? "" : s[0] === s[1] ? `Slide ${s[0]}` : `Slides ${s[0]} à ${s[1]}`;
+
+  // ---------- Plan courant ----------
+  let SEGMENTS, COLORS, TOTAL;
+  let PREP_SECONDS = Number(store.get(KEY_PREP) ?? DEFAULT_PREP);
+  if (!Number.isFinite(PREP_SECONDS) || PREP_SECONDS < 0) PREP_SECONDS = DEFAULT_PREP;
+
+  function applyPlan(text) {
+    let plan = parsePlan(text);
+    if (plan.errors.length || !plan.segments.length) plan = parsePlan(DEFAULT_PLAN);
+    SEGMENTS = plan.segments; COLORS = plan.colors; TOTAL = plan.total;
+    buildBand();
+  }
+
+  // ---------- Construction de la bande ----------
+  const band = $("band"), ticks = $("ticks");
+  function buildBand() {
+    band.innerHTML = ""; ticks.innerHTML = "";
+    const tickTimes = [0];
+    for (const seg of SEGMENTS) {
+      const el = document.createElement("div");
+      el.className = "seg";
+      el.style.background = COLORS[seg.who];
+      el.style.width = ((seg.end - seg.start) / TOTAL * 100) + "%";
+      const sl = slidesLabel(seg.slides);
+      const who = esc(seg.who);
+      el.innerHTML = `<span class="lbl-long">${who}${sl ? " · " + sl : ""}</span>`
+                   + `<span class="lbl-short">${esc([...seg.who][0] || "")}${sl ? " " + sl : ""}</span>`;
+      el.title = `${seg.who}${sl ? " · " + slidesText(seg.slides) : ""} · ${fmt(seg.start)} → ${fmt(seg.end)}`;
+      band.appendChild(el);
+      tickTimes.push(seg.end);
+    }
+    for (const t of tickTimes) {
+      const sp = document.createElement("span");
+      sp.textContent = fmt(t);
+      sp.style.left = (t / TOTAL * 100) + "%";
+      ticks.appendChild(sp);
+    }
+  }
+
+  applyPlan(store.get(KEY_PLAN) ?? DEFAULT_PLAN);
+
+  // ---------- État du chrono ----------
   let running = false;
   let accumulated = 0;   // ms écoulées avant le dernier start
   let startedAt = 0;     // performance.now() du dernier start
@@ -228,12 +480,16 @@
     if (document.visibilityState === "visible" && running) keepScreenOn(true);
   });
 
+  function pause() {
+    if (!running) return;
+    accumulated = elapsedMs();
+    running = false;
+    keepScreenOn(false);
+  }
+
   $("start").addEventListener("click", () => {
-    if (running) {
-      accumulated = elapsedMs();
-      running = false;
-      keepScreenOn(false);
-    } else {
+    if (running) pause();
+    else {
       startedAt = performance.now();
       running = true;
       keepScreenOn(true);
@@ -266,6 +522,76 @@
     render();
   });
 
+  // ---------- Éditeur ----------
+  const editor = $("editor"), planText = $("plan-text"), prepInput = $("prep");
+  const status = $("plan-status"), preview = $("preview"), saveBtn = $("save");
+
+  function validate() {
+    const plan = parsePlan(planText.value);
+    preview.innerHTML = "";
+    if (plan.errors.length) {
+      status.className = "err";
+      status.textContent = plan.errors.join("\n");
+      saveBtn.disabled = true;
+      return;
+    }
+    for (const s of plan.segments) {
+      const d = document.createElement("div");
+      d.style.background = plan.colors[s.who];
+      d.style.width = ((s.end - s.start) / plan.total * 100) + "%";
+      preview.appendChild(d);
+    }
+    const people = Object.keys(plan.colors).filter((w) => plan.segments.some((s) => s.who === w));
+    status.className = "ok";
+    status.textContent = `${plan.segments.length} passage(s) · ${people.join(", ")} · durée totale ${fmt(plan.total)}`;
+    saveBtn.disabled = false;
+  }
+
+  $("edit").addEventListener("click", () => {
+    pause();
+    planText.value = store.get(KEY_PLAN) ?? DEFAULT_PLAN;
+    prepInput.value = PREP_SECONDS;
+    validate();
+    editor.showModal();
+  });
+  planText.addEventListener("input", validate);
+  $("defaults").addEventListener("click", () => { planText.value = DEFAULT_PLAN; validate(); });
+  $("cancel").addEventListener("click", () => editor.close());
+  // Prompt IA + copie (navigator.clipboard n'existe pas en http sur IP locale : repli execCommand)
+  const aiPrompt = $("ai-prompt"), copyBtn = $("copy-prompt");
+  aiPrompt.value = AI_PROMPT;
+  copyBtn.addEventListener("click", async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(AI_PROMPT); ok = true; } catch { /* repli */ }
+    if (!ok) {
+      aiPrompt.focus();
+      aiPrompt.select();
+      aiPrompt.setSelectionRange(0, AI_PROMPT.length);
+      try { ok = document.execCommand("copy"); } catch { ok = false; }
+    }
+    copyBtn.textContent = ok ? "Copié ✓" : "Sélectionné : fais Copier";
+    copyBtn.classList.toggle("done", ok);
+    setTimeout(() => { copyBtn.textContent = "Copier le prompt"; copyBtn.classList.remove("done"); }, 2000);
+  });
+
+  // Si on colle une réponse d'IA avec ses ``` de bloc de code, on les retire
+  planText.addEventListener("paste", () => setTimeout(() => {
+    const cleaned = planText.value.replace(/^\s*```[^\n]*\n?/gm, "");
+    if (cleaned !== planText.value) { planText.value = cleaned; validate(); }
+  }));
+
+  saveBtn.addEventListener("click", () => {
+    if (parsePlan(planText.value).errors.length) return;
+    const prep = Math.round(Number(prepInput.value));
+    PREP_SECONDS = Number.isFinite(prep) && prep >= 0 ? prep : DEFAULT_PREP;
+    store.set(KEY_PREP, String(PREP_SECONDS));
+    store.set(KEY_PLAN, planText.value);
+    applyPlan(planText.value);
+    editor.close();
+    render();
+  });
+
+  // ---------- Affichage ----------
   function render() {
     const ms = elapsedMs();
     const t = ms / 1000;
@@ -281,8 +607,8 @@
     const clock = $("clock");
     clock.textContent = fmt(t);
     const over = t >= TOTAL;
+    clock.classList.toggle("over", over);
     clock.classList.toggle("overtime", over && running);
-    if (over) clock.style.color = "var(--person_1)"; else clock.style.color = "";
 
     // Curseur sur la bande
     const pct = Math.min(t / TOTAL, 1) * 100;
@@ -292,26 +618,29 @@
     // Orateur courant
     const speaker = $("speaker"), remaining = $("remaining");
     const idx = SEGMENTS.findIndex((s) => t >= s.start && t < s.end);
+    const paused = running ? "" : " · en pause";
     if (!started) {
       speaker.innerHTML = "Prêts ?<small>Appuie sur Start pour lancer</small>";
       speaker.style.color = "";
-      remaining.textContent = "";
+      remaining.textContent = `Durée prévue ${fmt(TOTAL)}`;
     } else if (idx >= 0) {
       const seg = SEGMENTS[idx];
-      speaker.innerHTML = `${seg.who}<small>Slides ${seg.slides[0]} à ${seg.slides[1]}${running ? "" : " · en pause"}</small>`;
+      const sub = [slidesText(seg.slides), paused.slice(3)].filter(Boolean).join(" · ");
+      speaker.innerHTML = `${esc(seg.who)}<small>${sub || "&nbsp;"}</small>`;
       speaker.style.color = COLORS[seg.who];
       remaining.textContent = `Reste ${fmt(Math.ceil(seg.end - t))} sur ce passage · fin à ${fmt(seg.end)}`;
     } else {
-      speaker.innerHTML = `Temps écoulé !<small>Dépassement de ${fmt(t - TOTAL)}${running ? "" : " · en pause"}</small>`;
-      speaker.style.color = "var(--person_1)";
+      speaker.innerHTML = `Temps écoulé !<small>Dépassement de ${fmt(t - TOTAL)}${paused}</small>`;
+      speaker.style.color = "var(--danger)";
       remaining.textContent = `Fin prévue à ${fmt(TOTAL)}`;
     }
 
-    // Alerte « se préparer » (10 s avant chaque changement d'orateur)
+    // Alerte « se préparer » avant chaque changement d'orateur
     const alert = $("alert");
     const next = idx >= 0 ? SEGMENTS[idx + 1] : null;
-    if (next && next.start - t <= PREP_SECONDS) {
-      alert.textContent = `${next.who}, prépare-toi ! Slide ${next.slides[0]} dans ${Math.ceil(next.start - t)} s`;
+    if (next && next.who !== SEGMENTS[idx].who && PREP_SECONDS > 0 && next.start - t <= PREP_SECONDS) {
+      const where = next.slides ? `Slide ${next.slides[0]} dans` : "À toi dans";
+      alert.textContent = `${next.who}, prépare-toi ! ${where} ${Math.ceil(next.start - t)} s`;
       alert.style.background = COLORS[next.who];
       alert.classList.add("show");
     } else {
