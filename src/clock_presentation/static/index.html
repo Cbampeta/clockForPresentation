@@ -310,13 +310,13 @@
   // ---------- Plan par défaut ----------
   const DEFAULT_PLAN = `// Orateur  slides  durée
 Person_1  1-3    2:05
-Person_2   4-6    2:50
+Person_2  4-6    2:50
 Person_1  7-9    2:45
-Person_2   10-14  5:25
+Person_2  10-14  5:25
 Person_1  15-20  4:30
 
 Person_1 = #e5484d
-Person_2  = #3e7bfa`;
+Person_2 = #3e7bfa`;
   const DEFAULT_PREP = 10;
   const AI_PROMPT = `À partir de tout ce que tu sais sur la présentation dont nous parlons (plan, slides, script, répartition entre les orateurs, durée totale visée), produis le chronogramme de passage de parole dans le format texte ci-dessous. Il sera collé tel quel dans une application de chrono.
 
@@ -333,11 +333,11 @@ Orateur  slides  durée
 EXEMPLE :
 // Orateur  slides  durée
 Person_1  1-3    2:05
-Person_2   4-6    2:50
+Person_2  4-6    2:50
 Person_1  7-9    2:45
 
 Person_1 = #e5484d
-Person_2  = #3e7bfa
+Person_2 = #3e7bfa
 
 RÈGLES :
 - La somme des durées doit correspondre à la durée totale prévue. Si elle n'est pas connue, estime environ 1 min par slide en tenant compte de la densité de chaque slide.

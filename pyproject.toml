@@ -1,7 +1,7 @@
 [project]
 name = "clock-presentation"
 version = "0.1.0"
-description = "Chrono de présentation Person_1 / Person_2"
+description = "Chrono de présentation à plusieurs orateurs"
 requires-python = ">=3.10"
 dependencies = []
 
