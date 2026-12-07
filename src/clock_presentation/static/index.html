@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chrono présentation</title>
+<style>
+  :root {
+    --person_1: #e5484d;
+    --person_2: #3e7bfa;
+    --bg: #111318;
+    --fg: #f2f3f5;
+    --muted: #8b90a0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 3vh, 32px);
+    padding: max(16px, env(safe-area-inset-top)) 4vw max(16px, env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #speaker {
+    font-size: clamp(22px, 5vw, 44px);
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-align: center;
+    min-height: 1.3em;
+  }
+  #speaker small {
+    display: block;
+    font-size: .5em;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: .2em;
+  }
+
+  #clock {
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(72px, 22vw, 260px);
+    font-weight: 700;
+    line-height: 1;
+    transition: color .3s;
+  }
+  #clock.overtime { color: var(--person_1); animation: blink 1s steps(2, start) infinite; }
+  @keyframes blink { to { opacity: .35; } }
+
+  #remaining { color: var(--muted); font-size: clamp(16px, 3.5vw, 24px); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+
+  #alert {
+    visibility: hidden;
+    padding: .6em 1.2em;
+    border-radius: 12px;
+    font-size: clamp(18px, 4.5vw, 30px);
+    font-weight: 700;
+    color: #fff;
+    text-align: center;
+    animation: pulse .8s ease-in-out infinite alternate;
+  }
+  #alert.show { visibility: visible; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+  /* ---------- Bande ---------- */
+  #band-wrap { width: min(1100px, 100%); }
+  #band {
+    position: relative;
+    display: flex;
+    height: clamp(44px, 9vw, 72px);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .seg {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: clamp(11px, 2.4vw, 16px);
+    white-space: nowrap;
+    overflow: hidden;
+    border-right: 2px solid var(--bg);
+  }
+  .seg:last-child { border-right: 0; }
+  .seg.person_1 { background: var(--person_1); }
+  .seg.person_2  { background: var(--person_2); }
+  .seg .lbl-short { display: none; }
+  @media (max-width: 600px) {
+    .seg .lbl-long { display: none; }
+    .seg .lbl-short { display: inline; }
+  }
+  #played {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    background: rgba(0, 0, 0, .55);
+    pointer-events: none;
+  }
+  #cursor {
+    position: absolute;
+    top: -8px;
+    bottom: -8px;
+    left: 0;
+    width: 4px;
+    margin-left: -2px;
+    background: #fff;
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255,255,255,.8);
+    pointer-events: none;
+  }
+  #band-outer { position: relative; padding: 8px 0; user-select: none; }
+  #band-outer.seekable { cursor: pointer; touch-action: none; }
+  #ticks {
+    position: relative;
+    height: 1.4em;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: clamp(10px, 2.2vw, 14px);
+    font-variant-numeric: tabular-nums;
+  }
+  #ticks span { position: absolute; transform: translateX(-50%); }
+  #ticks span:first-child { transform: none; }
+  #ticks span:last-child { transform: translateX(-100%); }
+
+  /* ---------- Boutons ---------- */
+  #controls { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit;
+    font-size: clamp(18px, 4.5vw, 22px);
+    font-weight: 700;
+    padding: .7em 1.8em;
+    min-width: 150px;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #start { background: #2fb35a; color: #fff; }
+  #start.running { background: #e0a526; color: #111; }
+  #reset { background: #2a2e38; color: var(--fg); }
+  button:active { transform: scale(.97); }
+</style>
+</head>
+<body>
+  <div id="speaker">Prêts ?<small>Appuie sur Start pour lancer</small></div>
+  <div id="clock">00:00</div>
+  <div id="remaining"></div>
+  <div id="alert"></div>
+
+  <div id="band-wrap">
+    <div id="band-outer">
+      <div id="band"></div>
+      <div id="played"></div>
+      <div id="cursor"></div>
+    </div>
+    <div id="ticks"></div>
+  </div>
+
+  <div id="controls">
+    <button id="start">Start</button>
+    <button id="reset">Reset</button>
+  </div>
+
+<script>
+  // Chronogramme (secondes)
+  const SEGMENTS = [
+    { who: "Person_1", slides: [1, 3],   start: 0,   end: 125  },
+    { who: "Person_2",  slides: [4, 6],   start: 125, end: 295  },
+    { who: "Person_1", slides: [7, 9],   start: 295, end: 460  },
+    { who: "Person_2",  slides: [10, 14], start: 460, end: 785  },
+    { who: "Person_1", slides: [15, 20], start: 785, end: 1055 },
+  ];
+  const TOTAL = SEGMENTS[SEGMENTS.length - 1].end;
+  const PREP_SECONDS = 10;
+  const COLORS = { Person_1: "var(--person_1)", Person_2: "var(--person_2)" };
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (s) => {
+    s = Math.max(0, Math.floor(s));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  };
+
+  // ---- Construction de la bande ----
+  const band = $("band"), ticks = $("ticks");
+  const tickTimes = [0];
+  for (const seg of SEGMENTS) {
+    const el = document.createElement("div");
+    el.className = "seg " + seg.who.toLowerCase();
+    el.style.width = ((seg.end - seg.start) / TOTAL * 100) + "%";
+    const sl = `${seg.slides[0]}–${seg.slides[1]}`;
+    el.innerHTML = `<span class="lbl-long">${seg.who} · ${sl}</span><span class="lbl-short">${seg.who[0]} ${sl}</span>`;
+    band.appendChild(el);
+    tickTimes.push(seg.end);
+  }
+  for (const t of tickTimes) {
+    const sp = document.createElement("span");
+    sp.textContent = fmt(t);
+    sp.style.left = (t / TOTAL * 100) + "%";
+    ticks.appendChild(sp);
+  }
+
+  // ---- État du chrono ----
+  let running = false;
+  let accumulated = 0;   // ms écoulées avant le dernier start
+  let startedAt = 0;     // performance.now() du dernier start
+  let wakeLock = null;
+
+  const elapsedMs = () => accumulated + (running ? performance.now() - startedAt : 0);
+
+  async function keepScreenOn(on) {
+    try {
+      if (on && "wakeLock" in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      } else if (!on && wakeLock) {
+        await wakeLock.release();
+      }
+    } catch { /* non supporté (ex : http sur IP locale) : on ignore */ }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && running) keepScreenOn(true);
+  });
+
+  $("start").addEventListener("click", () => {
+    if (running) {
+      accumulated = elapsedMs();
+      running = false;
+      keepScreenOn(false);
+    } else {
+      startedAt = performance.now();
+      running = true;
+      keepScreenOn(true);
+    }
+    render();
+  });
+
+  // Cliquer / glisser sur la bande pour déplacer le curseur
+  const bandOuter = $("band-outer");
+  function seekFromEvent(e) {
+    const r = band.getBoundingClientRect();
+    const ratio = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+    accumulated = ratio * TOTAL * 1000;
+    startedAt = performance.now();
+    render();
+  }
+  bandOuter.addEventListener("pointerdown", (e) => {
+    if (running) return;  // seulement en pause
+    bandOuter.setPointerCapture(e.pointerId);
+    seekFromEvent(e);
+  });
+  bandOuter.addEventListener("pointermove", (e) => {
+    if (!running && bandOuter.hasPointerCapture(e.pointerId)) seekFromEvent(e);
+  });
+
+  $("reset").addEventListener("click", () => {
+    running = false;
+    accumulated = 0;
+    keepScreenOn(false);
+    render();
+  });
+
+  function render() {
+    const ms = elapsedMs();
+    const t = ms / 1000;
+    const started = ms > 0;
+
+    // Bouton
+    const btn = $("start");
+    btn.textContent = running ? "Pause" : (started ? "Reprendre" : "Start");
+    btn.classList.toggle("running", running);
+    bandOuter.classList.toggle("seekable", !running);
+
+    // Horloge
+    const clock = $("clock");
+    clock.textContent = fmt(t);
+    const over = t >= TOTAL;
+    clock.classList.toggle("overtime", over && running);
+    if (over) clock.style.color = "var(--person_1)"; else clock.style.color = "";
+
+    // Curseur sur la bande
+    const pct = Math.min(t / TOTAL, 1) * 100;
+    $("cursor").style.left = pct + "%";
+    $("played").style.width = pct + "%";
+
+    // Orateur courant
+    const speaker = $("speaker"), remaining = $("remaining");
+    const idx = SEGMENTS.findIndex((s) => t >= s.start && t < s.end);
+    if (!started) {
+      speaker.innerHTML = "Prêts ?<small>Appuie sur Start pour lancer</small>";
+      speaker.style.color = "";
+      remaining.textContent = "";
+    } else if (idx >= 0) {
+      const seg = SEGMENTS[idx];
+      speaker.innerHTML = `${seg.who}<small>Slides ${seg.slides[0]} à ${seg.slides[1]}${running ? "" : " · en pause"}</small>`;
+      speaker.style.color = COLORS[seg.who];
+      remaining.textContent = `Reste ${fmt(Math.ceil(seg.end - t))} sur ce passage · fin à ${fmt(seg.end)}`;
+    } else {
+      speaker.innerHTML = `Temps écoulé !<small>Dépassement de ${fmt(t - TOTAL)}${running ? "" : " · en pause"}</small>`;
+      speaker.style.color = "var(--person_1)";
+      remaining.textContent = `Fin prévue à ${fmt(TOTAL)}`;
+    }
+
+    // Alerte « se préparer » (10 s avant chaque changement d'orateur)
+    const alert = $("alert");
+    const next = idx >= 0 ? SEGMENTS[idx + 1] : null;
+    if (next && next.start - t <= PREP_SECONDS) {
+      alert.textContent = `${next.who}, prépare-toi ! Slide ${next.slides[0]} dans ${Math.ceil(next.start - t)} s`;
+      alert.style.background = COLORS[next.who];
+      alert.classList.add("show");
+    } else {
+      alert.classList.remove("show");
+    }
+  }
+
+  (function loop() { render(); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>

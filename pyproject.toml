@@ -1,0 +1,13 @@
+[project]
+name = "clock-presentation"
+version = "0.1.0"
+description = "Chrono de présentation Person_1 / Person_2"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+clock = "clock_presentation:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
